@@ -1,0 +1,1003 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jemma 手写字体控制台</title>
+  <style>
+    :root {
+      --paper: #f5f1e8;
+      --card: rgba(255, 253, 248, .92);
+      --ink: #292722;
+      --muted: #746f65;
+      --line: #ded7ca;
+      --accent: #b95f42;
+      --accent-dark: #91452e;
+      --green: #52745d;
+      --shadow: 0 14px 40px rgba(63, 49, 32, .08);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 4%, rgba(185,95,66,.11), transparent 28rem),
+        linear-gradient(180deg, #f9f6ef 0, var(--paper) 38rem);
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    }
+    button, textarea, select { font: inherit; }
+    button, a.button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 17px;
+      color: white;
+      background: var(--accent);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: .18s ease;
+    }
+    button:hover, a.button:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    button:disabled { opacity: .55; cursor: wait; transform: none; }
+    .secondary { background: #e9e2d6; color: var(--ink); }
+    .secondary:hover { background: #ddd3c4; }
+    header {
+      max-width: 1240px;
+      margin: auto;
+      padding: 42px 28px 22px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    h1 { margin: 0; font-size: clamp(27px, 4vw, 43px); letter-spacing: -.04em; }
+    header p { margin: 8px 0 0; color: var(--muted); }
+    .live { color: var(--green); font-size: 13px; white-space: nowrap; }
+    .live::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #6e9c7b; }
+    .set-tools { display: flex; align-items: center; gap: 9px; min-width: min(440px, 100%); }
+    .set-tools select { min-width: 220px; }
+    main { max-width: 1240px; margin: auto; padding: 0 28px 70px; }
+    .stats { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin: 18px 0 24px; }
+    .stat, .card {
+      border: 1px solid rgba(222,215,202,.92);
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+    .stat { padding: 17px 18px; border-radius: 14px; }
+    .stat span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 7px; }
+    .stat strong { font-size: 25px; font-weight: 650; }
+    .stat strong.small { font-size: 13px; line-height: 1.35; }
+    .stat a { color: var(--accent-dark); text-decoration: none; }
+    .workspace { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .card { border-radius: 18px; padding: 23px; margin-bottom: 18px; }
+    .card h2 { margin: 0 0 7px; font-size: 19px; }
+    .hint { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0 0 17px; }
+    textarea, input[type="text"], input[type="search"] {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fffefb;
+      color: var(--ink);
+      outline: none;
+    }
+    textarea { min-height: 160px; resize: vertical; }
+    textarea:focus, select:focus, input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(185,95,66,.1); }
+    .actions { display: flex; align-items: center; gap: 10px; margin-top: 13px; flex-wrap: wrap; }
+    .result { display: none; margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #f1ece3; font-size: 13px; line-height: 1.7; }
+    .result.show { display: block; }
+    .result.error { color: #8e3227; background: #f8e8e4; }
+    .result a { color: var(--accent-dark); }
+    .dropzone {
+      border: 1.5px dashed #bfb4a4;
+      border-radius: 13px;
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      background: rgba(248,245,238,.7);
+      cursor: pointer;
+      transition: .18s ease;
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(185,95,66,.07); color: var(--accent-dark); }
+    .dropzone strong { display: block; color: var(--ink); margin-bottom: 5px; }
+    .upload-list { display: grid; gap: 9px; margin-top: 13px; }
+    .upload-row {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr) 125px 28px;
+      gap: 10px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fffefb;
+    }
+    .thumb, .glyph-image {
+      background-color: #fff;
+      background-image: linear-gradient(45deg,#eee 25%,transparent 25%), linear-gradient(-45deg,#eee 25%,transparent 25%), linear-gradient(45deg,transparent 75%,#eee 75%), linear-gradient(-45deg,transparent 75%,#eee 75%);
+      background-size: 12px 12px;
+      background-position: 0 0,0 6px,6px -6px,-6px 0;
+    }
+    .thumb { width: 54px; height: 54px; object-fit: contain; border-radius: 7px; border: 1px solid #eee; }
+    .filename { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+    select { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: white; outline: none; }
+    .remove { padding: 3px; color: var(--muted); background: transparent; font-size: 19px; }
+    .remove:hover { color: var(--accent); background: transparent; transform: none; }
+    .build-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .build-row .hint { margin: 5px 0 0; }
+    .asset-workspace { display: grid; grid-template-columns: 310px 1fr; gap: 22px; }
+    .asset-template-panel { border-right: 1px solid var(--line); padding-right: 22px; }
+    .asset-upload-controls { display: grid; grid-template-columns: 1fr 160px auto; gap: 10px; align-items: center; }
+    .asset-stage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      align-items: start;
+      gap: 16px;
+      margin-top: 17px;
+    }
+    .asset-stage-card {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border: 1px solid #d3c9bb;
+      border-radius: 14px;
+      padding: 12px;
+      background: #fffefb;
+      box-shadow: 0 5px 16px rgba(63, 49, 32, .05);
+      transition: opacity .18s ease, background .18s ease;
+    }
+    .asset-preview {
+      width: 220px;
+      height: 220px;
+      max-width: 100%;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 1px solid #c9c1b7;
+      border-radius: 10px;
+      background-color: #eeeae2;
+      background-image:
+        linear-gradient(45deg, #d1ccc4 25%, transparent 25%),
+        linear-gradient(-45deg, #d1ccc4 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #d1ccc4 75%),
+        linear-gradient(-45deg, transparent 75%, #d1ccc4 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    }
+    .asset-preview img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+    }
+    .asset-stage-form { display: grid; gap: 8px; margin-top: 10px; }
+    .asset-stage-card input, .asset-stage-card textarea { min-height: 0; padding: 9px 10px; margin: 0; font-size: 12px; }
+    .asset-stage-card textarea { height: 64px; resize: vertical; }
+    .asset-cell-head { display: flex; align-items: center; justify-content: space-between; gap: 9px; margin-top: 10px; min-height: 25px; font-size: 11px; color: var(--muted); }
+    .skip-label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .asset-stage-card.skipped { opacity: .48; background: #ebe7df; }
+    .asset-stage-card.skipped .asset-stage-form { pointer-events: none; }
+    .asset-stage-footer {
+      position: static;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      clear: both;
+      width: 100%;
+      margin-top: 16px;
+    }
+    .asset-stage-footer .actions { position: static; margin-top: 0; }
+    .asset-stage-footer .result { position: static; width: 100%; }
+    .warning { padding: 10px 12px; border-radius: 9px; background: #fff0d5; color: #845e22; font-size: 12px; margin-top: 13px; }
+    .wall-head { display: flex; align-items: end; justify-content: space-between; gap: 15px; margin: 34px 0 14px; }
+    .wall-head h2 { margin: 0; font-size: 24px; }
+    .page-group { margin-bottom: 28px; }
+    .page-title { display: flex; align-items: center; gap: 12px; margin: 0 0 11px; font-size: 16px; }
+    .page-title::after { content: ""; height: 1px; background: var(--line); flex: 1; }
+    .glyph-grid { display: grid; grid-template-columns: repeat(10, minmax(0,1fr)); gap: 9px; }
+    .glyph {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      overflow: hidden;
+      background: var(--card);
+      position: relative;
+    }
+    .glyph.rewrite-marked { border-color: #c9503e; box-shadow: 0 0 0 2px rgba(185,95,66,.18); }
+    .rewrite-badge { position: absolute; z-index: 2; top: 6px; right: 6px; padding: 3px 6px; border-radius: 999px; color: white; background: #b74635; font-size: 9px; font-weight: 700; box-shadow: 0 2px 7px rgba(80,25,18,.22); }
+    .glyph-visual {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      cursor: default;
+      position: relative;
+    }
+    .glyph.archived .glyph-visual { cursor: zoom-in; }
+    .glyph-image { width: 100%; height: 100%; object-fit: contain; }
+    .placeholder { width: 100%; height: 100%; display: grid; place-items: center; color: #aaa39a; background: #ebe7df; font-size: clamp(22px, 3vw, 35px); }
+    .glyph-meta { padding: 7px 8px 8px; border-top: 1px solid var(--line); }
+    .glyph-meta strong { font-size: 14px; }
+    .glyph-meta small { display: block; color: var(--muted); font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .rewrite-toggle { width: 100%; margin-top: 6px; padding: 5px 7px; border-radius: 7px; color: var(--accent-dark); background: #eee6da; font-size: 10px; }
+    .rewrite-toggle:hover { color: white; background: var(--accent); transform: none; }
+    .rewrite-marked .rewrite-toggle { color: white; background: #b74635; }
+    .rewrite-tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+    .rewrite-count { color: var(--muted); font-size: 13px; }
+    #rewrite-result { max-width: 520px; margin-left: auto; text-align: left; }
+    .asset-wall-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .asset-wall-tools input { width: min(360px, 70vw); padding: 10px 12px; }
+    .tag-cloud { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 13px; }
+    .tag-chip { border: 1px solid var(--line); background: #fffefb; color: var(--muted); padding: 5px 9px; border-radius: 999px; font-size: 11px; cursor: pointer; }
+    .tag-chip.active { color: white; background: var(--accent); border-color: var(--accent); }
+    .asset-grid { display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap: 11px; }
+    .asset-card { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); cursor: pointer; }
+    .asset-card:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .asset-card img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; }
+    .asset-card-meta { padding: 9px; border-top: 1px solid var(--line); }
+    .asset-card-meta strong { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .asset-card-meta small { color: var(--muted); font-size: 9px; }
+    .asset-empty { color: var(--muted); padding: 28px 0; }
+    .asset-modal-fields { display: grid; gap: 9px; margin-top: 13px; }
+    .fontset-fields { display: grid; gap: 11px; width: min(88vw, 480px); }
+    .fontset-fields label { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+    .asset-modal-fields textarea { min-height: 75px; }
+    .danger { background: #9b3f35; }
+    .danger:hover { background: #762c25; }
+    dialog { border: 0; border-radius: 17px; padding: 0; box-shadow: 0 30px 80px rgba(20,16,10,.35); background: #fff; }
+    dialog::backdrop { background: rgba(35,30,25,.65); backdrop-filter: blur(3px); }
+    .modal-inner { padding: 16px; width: min(78vw, 650px); }
+    .modal-inner img { width: 100%; display: block; }
+    .modal-caption { display: flex; justify-content: space-between; align-items: center; padding-top: 11px; }
+    @media (max-width: 950px) {
+      .stats { grid-template-columns: repeat(3, 1fr); }
+      .workspace { grid-template-columns: 1fr; }
+      .glyph-grid { grid-template-columns: repeat(6, 1fr); }
+      .asset-workspace { grid-template-columns: 1fr; }
+      .asset-template-panel { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 18px; }
+      .asset-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+    @media (max-width: 600px) {
+      header, main { padding-left: 16px; padding-right: 16px; }
+      header { align-items: flex-start; flex-direction: column; }
+      .set-tools { width: 100%; flex-wrap: wrap; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .glyph-grid { grid-template-columns: repeat(4, 1fr); }
+      .asset-grid { grid-template-columns: repeat(3, 1fr); }
+      .asset-upload-controls { grid-template-columns: 1fr; }
+      .upload-row { grid-template-columns: 48px minmax(0,1fr) 100px 24px; }
+      .build-row { align-items: flex-start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Jemma 手写字体控制台</h1>
+      <p>从一段文字，到一套真正属于你的字体。</p>
+    </div>
+    <div>
+      <div class="set-tools">
+        <select id="fontset-select" aria-label="当前字体集"></select>
+        <button id="fontset-new-button" class="secondary">新建字体集</button>
+      </div>
+      <div class="live" style="margin-top:10px">本机服务 · 127.0.0.1</div>
+    </div>
+  </header>
+  <main>
+    <section class="stats">
+      <div class="stat"><span>总字符</span><strong id="stat-total">—</strong></div>
+      <div class="stat"><span>已归档</span><strong id="stat-archived">—</strong></div>
+      <div class="stat"><span>待写</span><strong id="stat-pending">—</strong></div>
+      <div class="stat"><span>待重写</span><strong id="stat-rewrite">—</strong></div>
+      <div class="stat"><span>模板页</span><strong id="stat-pages">—</strong></div>
+      <div class="stat"><span>素材</span><strong id="stat-assets">—</strong></div>
+      <div class="stat"><span>最新字体</span><strong class="small" id="stat-font">尚未构建</strong></div>
+    </section>
+
+    <section class="workspace">
+      <div class="card">
+        <h2>生成书写模板</h2>
+        <p class="hint">粘贴推文或任意文本。系统只为尚未登记的字符创建新页面。</p>
+        <textarea id="add-text" placeholder="在这里粘贴文本…"></textarea>
+        <div class="actions"><button id="add-button">提取字符并生成模板</button></div>
+        <div class="result" id="add-result"></div>
+      </div>
+
+      <div class="card">
+        <h2>拖拽手写页入库</h2>
+        <p class="hint">文件名可以被微信改乱，但每个文件都必须手动确认对应页码。</p>
+        <input id="file-input" type="file" accept="image/png" multiple hidden>
+        <div class="dropzone" id="dropzone">
+          <strong>把透明 PNG 拖到这里</strong>
+          或点击选择多个文件
+        </div>
+        <div class="upload-list" id="upload-list"></div>
+        <div class="actions"><button id="ingest-button" disabled>确认页码并入库</button></div>
+        <div class="result" id="ingest-result"></div>
+      </div>
+    </section>
+
+    <section class="card build-row">
+      <div>
+        <h2>构建字体</h2>
+        <p class="hint">全量重建所有已归档字形，pending 字符会自动跳过。</p>
+      </div>
+      <button id="build-button">构建 Jemma Handwriting</button>
+      <div class="result" id="build-result"></div>
+    </section>
+
+    <section class="card">
+      <div class="asset-workspace">
+        <div class="asset-template-panel">
+          <h2>手绘素材采集</h2>
+          <p class="hint">每页 20 个大格，先自由绘制，再上传、裁切和命名。</p>
+          <button id="asset-template-button">生成一页素材模板</button>
+          <div class="result" id="asset-template-result"></div>
+        </div>
+        <div>
+          <h2>素材页入库</h2>
+          <p class="hint">选择透明绘画页及对应素材页码。检查后逐格填写名称，可跳过不想登记的格子。</p>
+          <input id="asset-file-input" type="file" accept="image/png" hidden>
+          <div class="asset-upload-controls">
+            <div class="dropzone" id="asset-dropzone"><strong id="asset-file-label">拖入一张素材页 PNG</strong>或点击选择</div>
+            <select id="asset-page-select"><option value="">选择素材页码</option></select>
+            <button id="asset-inspect-button" disabled>检查并裁切</button>
+          </div>
+          <div id="asset-duplicate-warning"></div>
+          <div class="asset-stage-grid" id="asset-stage-grid"></div>
+          <div class="asset-stage-footer">
+            <div class="actions"><button id="asset-register-button" hidden>登记选中的素材</button></div>
+            <div class="result" id="asset-ingest-result"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="wall-head">
+      <div><h2>字形预览墙</h2><p class="hint">按模板页分组；点击已归档字形可放大。</p></div>
+      <div>
+        <div class="rewrite-tools">
+          <span class="rewrite-count">已标记 <strong id="rewrite-count">0</strong> 字</span>
+          <button id="rewrite-page-button" disabled>生成重写页</button>
+        </div>
+        <div class="result" id="rewrite-result"></div>
+      </div>
+    </div>
+    <section id="glyph-wall"></section>
+
+    <div class="wall-head">
+      <div><h2>手绘素材墙</h2><p class="hint">搜索名称、标签或备注；点击卡片可编辑、复制路径或删除。</p></div>
+      <div class="asset-wall-tools"><input id="asset-search" type="search" placeholder="搜索素材…"></div>
+    </div>
+    <div class="tag-cloud" id="asset-tags"></div>
+    <section class="asset-grid" id="asset-wall"></section>
+  </main>
+
+  <dialog id="glyph-dialog">
+    <div class="modal-inner">
+      <div class="glyph-image"><img id="modal-image" alt=""></div>
+      <div class="modal-caption"><strong id="modal-title"></strong><button class="secondary" id="modal-close">关闭</button></div>
+    </div>
+  </dialog>
+
+  <dialog id="fontset-dialog">
+    <div class="modal-inner fontset-fields">
+      <h2 style="margin:0">新建字体集</h2>
+      <label>set_id（短英文）
+        <input id="fontset-id" type="text" placeholder="例如 scrawl">
+      </label>
+      <label>显示名
+        <input id="fontset-display-name" type="text" placeholder="例如 潦草批注体">
+      </label>
+      <label>Family name
+        <input id="fontset-family-name" type="text" placeholder="例如 Jemma Scrawl">
+      </label>
+      <label>格子样式（创建后不可修改）
+        <select id="fontset-grid-style">
+          <option value="mi">米字格</option>
+          <option value="latin">四线三格</option>
+        </select>
+      </label>
+      <div class="modal-caption">
+        <button id="fontset-cancel" class="secondary">取消</button>
+        <button id="fontset-create">创建</button>
+      </div>
+      <div class="result" id="fontset-result"></div>
+    </div>
+  </dialog>
+
+  <dialog id="asset-dialog">
+    <div class="modal-inner">
+      <div class="glyph-image"><img id="asset-modal-image" alt=""></div>
+      <div class="asset-modal-fields">
+        <input id="asset-modal-name" type="text" placeholder="名称（必填）">
+        <input id="asset-modal-tags" type="text" placeholder="标签，逗号分隔">
+        <textarea id="asset-modal-notes" placeholder="备注"></textarea>
+      </div>
+      <div class="modal-caption">
+        <div class="actions">
+          <button id="asset-modal-copy" class="secondary">复制文件路径</button>
+          <button id="asset-modal-delete" class="danger">删除素材</button>
+        </div>
+        <div class="actions">
+          <button id="asset-modal-close" class="secondary">关闭</button>
+          <button id="asset-modal-save">保存修改</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    let statusData = null;
+    let uploads = [];
+    let assetUpload = null;
+    let assetStage = null;
+    let activeAsset = null;
+    let activeAssetTag = '';
+    let activeSetId = 'default';
+    const $ = id => document.getElementById(id);
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    async function api(url, options = {}) {
+      const response = await fetch(url, options);
+      const data = await response.json().catch(() => ({error: `HTTP ${response.status}`}));
+      if (!response.ok || data.ok === false) throw new Error(data.error || `HTTP ${response.status}`);
+      return data;
+    }
+
+    function showResult(id, html, error = false) {
+      const element = $(id);
+      element.innerHTML = html;
+      element.classList.add('show');
+      element.classList.toggle('error', error);
+    }
+
+    function formatDate(value) {
+      if (!value) return '尚未构建';
+      return new Date(value).toLocaleString('zh-CN', {hour12: false});
+    }
+
+    async function refreshStatus() {
+      statusData = await api(`/api/status?set=${encodeURIComponent(activeSetId)}`);
+      activeSetId = statusData.current_set.set_id;
+      const setSelect = $('fontset-select');
+      setSelect.innerHTML = statusData.fontsets.map(item =>
+        `<option value="${escapeHtml(item.set_id)}">${escapeHtml(item.display_name)} · ${escapeHtml(item.family_name)} · ${item.grid_style === 'latin' ? '四线三格' : '米字格'}</option>`
+      ).join('');
+      setSelect.value = activeSetId;
+      $('stat-total').textContent = statusData.total;
+      $('stat-archived').textContent = statusData.archived;
+      $('stat-pending').textContent = statusData.pending;
+      $('stat-rewrite').textContent = statusData.rewrite_count;
+      $('stat-pages').textContent = statusData.page_count;
+      $('stat-assets').textContent = statusData.asset_count;
+      $('rewrite-count').textContent = statusData.rewrite_count;
+      $('rewrite-page-button').disabled = statusData.rewrite_count === 0;
+      $('stat-font').innerHTML = statusData.font
+        ? `<a href="${statusData.font.download_url}">${escapeHtml(formatDate(statusData.font.built_at))}</a>`
+        : '尚未构建';
+      $('build-button').textContent = `构建 ${statusData.current_set.family_name}`;
+      renderUploads();
+      renderGlyphWall();
+      renderAssetPageOptions();
+      renderAssetWall();
+    }
+
+    function renderGlyphWall() {
+      const groups = new Map();
+      statusData.characters.forEach(item => {
+        if (!groups.has(item.page)) groups.set(item.page, []);
+        groups.get(item.page).push(item);
+      });
+      $('glyph-wall').innerHTML = [...groups.entries()].map(([page, chars]) => `
+        <section class="page-group">
+          <h3 class="page-title">第 ${page} 页</h3>
+          <div class="glyph-grid">${chars.map(glyphCard).join('')}</div>
+        </section>`).join('');
+      document.querySelectorAll('.glyph.archived').forEach(card => {
+        card.addEventListener('click', () => openGlyph(card.dataset));
+      });
+    }
+
+    function glyphCard(item) {
+      const archived = item.status === 'archived' && item.glyph_exists;
+      const url = archived ? `${item.glyph_url}?v=${encodeURIComponent(item.updated_at)}` : '';
+      return `<article class="glyph ${archived ? 'archived' : 'pending'} ${item.rewrite ? 'rewrite-marked' : ''}"
+        data-url="${url}" data-char="${escapeHtml(item.char)}"
+        data-codepoint="${escapeHtml(item.codepoint)}"
+        data-location="第 ${item.page} 页 第 ${item.row + 1} 行 ${item.col + 1} 列">
+        ${item.rewrite ? '<span class="rewrite-badge">待重写</span>' : ''}
+        <div class="glyph-visual">${archived
+          ? `<img class="glyph-image" loading="lazy" src="${url}" alt="${escapeHtml(item.char)}">`
+          : `<div class="placeholder">${escapeHtml(item.char)}</div>`}
+        </div>
+        <div class="glyph-meta"><strong>${escapeHtml(item.char)}</strong><small>第 ${item.page} 页 · ${item.row + 1} 行 ${item.col + 1} 列</small>
+          ${archived ? `<button class="rewrite-toggle" data-rewrite-codepoint="${escapeHtml(item.codepoint)}" data-rewrite-enabled="${item.rewrite ? 'true' : 'false'}">${item.rewrite ? '取消重写' : '标记重写'}</button>` : ''}
+        </div>
+      </article>`;
+    }
+
+    function openGlyph(data) {
+      $('modal-image').src = data.url;
+      $('modal-image').alt = data.char;
+      $('modal-title').textContent = `${data.char} · ${data.location}`;
+      $('glyph-dialog').showModal();
+    }
+
+    $('modal-close').addEventListener('click', () => $('glyph-dialog').close());
+    $('glyph-dialog').addEventListener('click', event => {
+      if (event.target === $('glyph-dialog')) $('glyph-dialog').close();
+    });
+
+    $('glyph-wall').addEventListener('click', async event => {
+      const button = event.target.closest('.rewrite-toggle');
+      if (!button) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const enabled = button.dataset.rewriteEnabled !== 'true';
+      button.disabled = true;
+      try {
+        await api('/api/rewrite/mark', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            codepoint: button.dataset.rewriteCodepoint,
+            rewrite: enabled,
+            set_id: activeSetId
+          })
+        });
+        await refreshStatus();
+      } catch (error) {
+        alert(error.message);
+        button.disabled = false;
+      }
+    }, true);
+
+    $('rewrite-page-button').addEventListener('click', async () => {
+      const marked = statusData.characters.filter(item => item.rewrite);
+      if (!marked.length) return;
+      const characters = marked.map(item => item.char).join('');
+      if (!confirm(`将生成重写页，包含 ${marked.length} 个字符：\n\n${characters}\n\n继续吗？`)) return;
+      const button = $('rewrite-page-button');
+      button.disabled = true;
+      button.textContent = '正在生成…';
+      try {
+        const result = await api('/api/rewrite/page', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({set_id: activeSetId})
+        });
+        if (!result.character_count) {
+          showResult('rewrite-result', '当前没有待重写标记，未生成页面。');
+        } else {
+          const links = result.downloads
+            .map(item => `<a href="${item.url}">${escapeHtml(item.filename)}</a>`)
+            .join('、');
+          showResult(
+            'rewrite-result',
+            `已集中排入 <strong>${result.character_count}</strong> 字：${escapeHtml(result.characters.join(''))}<br>重写页：${links}`
+          );
+        }
+        await refreshStatus();
+      } catch (error) {
+        showResult('rewrite-result', escapeHtml(error.message), true);
+      } finally {
+        button.textContent = '生成重写页';
+        button.disabled = !statusData || statusData.rewrite_count === 0;
+      }
+    });
+
+    $('add-button').addEventListener('click', async () => {
+      const button = $('add-button');
+      button.disabled = true;
+      button.textContent = '正在生成…';
+      try {
+        const result = await api('/api/add', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({text: $('add-text').value, set_id: activeSetId})
+        });
+        if (result.new_count === 0) {
+          showResult('add-result', '没有新字符，未生成新模板页。');
+        } else {
+          const links = result.downloads.map(item => `<a href="${item.url}">${escapeHtml(item.filename)}</a>`).join('、');
+          showResult('add-result', `新增 <strong>${result.new_count}</strong> 个字符：${escapeHtml(result.new_characters.join(''))}<br>新页面：${result.pages.join('、')}<br>${links}`);
+        }
+        await refreshStatus();
+      } catch (error) {
+        showResult('add-result', escapeHtml(error.message), true);
+      } finally {
+        button.disabled = false;
+        button.textContent = '提取字符并生成模板';
+      }
+    });
+
+    const dropzone = $('dropzone');
+    dropzone.addEventListener('click', () => $('file-input').click());
+    $('file-input').addEventListener('change', event => addUploads([...event.target.files]));
+    ['dragenter','dragover'].forEach(name => dropzone.addEventListener(name, event => {
+      event.preventDefault(); dropzone.classList.add('drag');
+    }));
+    ['dragleave','drop'].forEach(name => dropzone.addEventListener(name, event => {
+      event.preventDefault(); dropzone.classList.remove('drag');
+    }));
+    dropzone.addEventListener('drop', event => addUploads([...event.dataTransfer.files]));
+
+    function guessPage(filename) {
+      const valid = new Set(statusData.pages.map(item => item.page));
+      const explicit = filename.match(/page[_\s-]*0*(\d{1,4})/i);
+      if (explicit && valid.has(Number(explicit[1]))) return Number(explicit[1]);
+      for (const match of filename.matchAll(/\d+/g)) {
+        const page = Number(match[0]);
+        if (valid.has(page)) return page;
+      }
+      return '';
+    }
+
+    function addUploads(files) {
+      files.filter(file => file.type === 'image/png' || file.name.toLowerCase().endsWith('.png')).forEach(file => {
+        uploads.push({id: crypto.randomUUID(), file, page: guessPage(file.name), url: URL.createObjectURL(file)});
+      });
+      renderUploads();
+    }
+
+    function renderUploads() {
+      if (!statusData) return;
+      const options = statusData.pages.map(item => `<option value="${item.page}">第 ${item.page} 页</option>`).join('');
+      $('upload-list').innerHTML = uploads.map(item => `
+        <div class="upload-row">
+          <img class="thumb" src="${item.url}" alt="">
+          <div class="filename" title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</div>
+          <select data-id="${item.id}"><option value="">选择页码</option>${options}</select>
+          <button class="remove" data-remove="${item.id}" title="移除">×</button>
+        </div>`).join('');
+      uploads.forEach(item => {
+        const select = document.querySelector(`select[data-id="${item.id}"]`);
+        if (select) {
+          select.value = item.page;
+          select.addEventListener('change', () => { item.page = select.value ? Number(select.value) : ''; });
+        }
+      });
+      document.querySelectorAll('[data-remove]').forEach(button => button.addEventListener('click', () => {
+        const index = uploads.findIndex(item => item.id === button.dataset.remove);
+        if (index >= 0) URL.revokeObjectURL(uploads[index].url);
+        uploads.splice(index, 1);
+        renderUploads();
+      }));
+      $('ingest-button').disabled = uploads.length === 0;
+    }
+
+    $('ingest-button').addEventListener('click', async () => {
+      if (uploads.some(item => !item.page)) return showResult('ingest-result', '请为每个文件选择页码。', true);
+      if (new Set(uploads.map(item => item.page)).size !== uploads.length) return showResult('ingest-result', '同一批文件不能选择重复页码。', true);
+      const button = $('ingest-button');
+      button.disabled = true;
+      button.textContent = '正在入库…';
+      const form = new FormData();
+      form.append('set_id', activeSetId);
+      uploads.forEach(item => { form.append('files', item.file, item.file.name); form.append('pages', item.page); });
+      try {
+        const result = await api('/api/upload-ingest', {method: 'POST', body: form});
+        const lines = [];
+        result.processed.forEach(item => {
+          const rewriteNotice = item.rewrite_empty && item.rewrite_empty.length
+            ? `<br><strong>${item.rewrite_empty.length} 个标记字未写，仍使用旧字形。</strong>`
+            : '';
+          lines.push(`<strong>${escapeHtml(item.original_file || item.file)}</strong> → 第 ${item.page} 页：新增 ${item.new}，覆盖 ${item.overwritten}${item.empty.length ? `<br>未写：${escapeHtml(item.empty.join('、'))}` : ''}${rewriteNotice}`);
+        });
+        result.skipped.forEach(item => lines.push(`<strong>${escapeHtml(item.original_file || item.file)}</strong>：拒收——${escapeHtml(item.reason)}`));
+        showResult('ingest-result', lines.join('<hr>') || '没有文件被处理。', result.skipped.length > 0);
+        uploads.forEach(item => URL.revokeObjectURL(item.url));
+        uploads = [];
+        await refreshStatus();
+      } catch (error) {
+        showResult('ingest-result', escapeHtml(error.message), true);
+      } finally {
+        button.disabled = uploads.length === 0;
+        button.textContent = '确认页码并入库';
+      }
+    });
+
+    $('build-button').addEventListener('click', async () => {
+      const button = $('build-button');
+      button.disabled = true;
+      button.textContent = '正在构建，请稍候…';
+      showResult('build-result', '正在调用 potrace 并全量组装字体…');
+      try {
+        const result = await api('/api/build', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({set_id: activeSetId})
+        });
+        const failed = result.failures.length ? `<br>跳过：${result.failures.map(item => `${escapeHtml(item.char)}（${escapeHtml(item.reason)}）`).join('、')}` : '';
+        showResult('build-result', `收录 <strong>${result.included_count}</strong> 字，pending ${result.pending_count} 字。${failed}<br><a class="button" href="${result.download_url}">下载 ${escapeHtml(result.output_file)}</a>`);
+        await refreshStatus();
+      } catch (error) {
+        showResult('build-result', escapeHtml(error.message), true);
+      } finally {
+        button.disabled = false;
+        button.textContent = statusData ? `构建 ${statusData.current_set.family_name}` : '构建字体';
+      }
+    });
+
+    function renderAssetPageOptions() {
+      const select = $('asset-page-select');
+      const selected = select.value;
+      select.innerHTML = '<option value="">选择素材页码</option>' + statusData.asset_pages
+        .map(item => `<option value="${item.page}">素材第 ${item.page} 页${item.ingest_count ? ` · 已入库 ${item.ingest_count} 次` : ''}</option>`)
+        .join('');
+      if ([...select.options].some(option => option.value === selected)) select.value = selected;
+    }
+
+    function guessAssetPage(filename) {
+      const valid = new Set(statusData.asset_pages.map(item => item.page));
+      const explicit = filename.match(/asset[_\s-]*page[_\s-]*0*(\d{1,4})/i);
+      if (explicit && valid.has(Number(explicit[1]))) return Number(explicit[1]);
+      for (const match of filename.matchAll(/\d+/g)) {
+        const page = Number(match[0]);
+        if (valid.has(page)) return page;
+      }
+      return '';
+    }
+
+    $('asset-template-button').addEventListener('click', async () => {
+      const button = $('asset-template-button');
+      button.disabled = true;
+      button.textContent = '正在生成…';
+      try {
+        const result = await api('/api/assets/template', {method: 'POST'});
+        showResult('asset-template-result', `已生成素材第 ${result.page} 页：<a href="${result.download_url}">${escapeHtml(result.template_file)}</a>`);
+        await refreshStatus();
+        $('asset-page-select').value = result.page;
+      } catch (error) {
+        showResult('asset-template-result', escapeHtml(error.message), true);
+      } finally {
+        button.disabled = false;
+        button.textContent = '生成一页素材模板';
+      }
+    });
+
+    const assetDropzone = $('asset-dropzone');
+    assetDropzone.addEventListener('click', () => $('asset-file-input').click());
+    $('asset-file-input').addEventListener('change', event => setAssetUpload(event.target.files[0]));
+    ['dragenter','dragover'].forEach(name => assetDropzone.addEventListener(name, event => {
+      event.preventDefault(); assetDropzone.classList.add('drag');
+    }));
+    ['dragleave','drop'].forEach(name => assetDropzone.addEventListener(name, event => {
+      event.preventDefault(); assetDropzone.classList.remove('drag');
+    }));
+    assetDropzone.addEventListener('drop', event => setAssetUpload(event.dataTransfer.files[0]));
+
+    function setAssetUpload(file) {
+      if (!file || !(file.type === 'image/png' || file.name.toLowerCase().endsWith('.png'))) {
+        return showResult('asset-ingest-result', '请选择 PNG 文件。', true);
+      }
+      assetUpload = file;
+      assetStage = null;
+      $('asset-file-label').textContent = file.name;
+      $('asset-stage-grid').innerHTML = '';
+      $('asset-register-button').hidden = true;
+      $('asset-duplicate-warning').innerHTML = '';
+      const guessed = guessAssetPage(file.name);
+      if (guessed) $('asset-page-select').value = guessed;
+      $('asset-inspect-button').disabled = false;
+    }
+
+    $('asset-inspect-button').addEventListener('click', async () => {
+      const page = $('asset-page-select').value;
+      if (!assetUpload) return showResult('asset-ingest-result', '请选择素材页 PNG。', true);
+      if (!page) return showResult('asset-ingest-result', '请选择素材页码。', true);
+      const button = $('asset-inspect-button');
+      button.disabled = true;
+      button.textContent = '正在裁切…';
+      const form = new FormData();
+      form.append('file', assetUpload, assetUpload.name);
+      form.append('page', page);
+      try {
+        assetStage = await api('/api/assets/inspect', {method: 'POST', body: form});
+        renderAssetStage();
+        showResult('asset-ingest-result', `检测到 ${assetStage.cells.length} 个非空格。请逐格命名后提交。`);
+      } catch (error) {
+        showResult('asset-ingest-result', escapeHtml(error.message), true);
+      } finally {
+        button.disabled = false;
+        button.textContent = '检查并裁切';
+      }
+    });
+
+    function renderAssetStage() {
+      $('asset-duplicate-warning').innerHTML = assetStage.duplicate_warning
+        ? '<div class="warning">这个素材页此前已经入过库。本次提交会新增素材，不会替换旧素材；需要替换时请先从素材墙删除旧记录。</div>'
+        : '';
+      $('asset-stage-grid').innerHTML = assetStage.cells.map(cell => `
+        <article class="asset-stage-card" data-row="${cell.row}" data-col="${cell.col}">
+          <div class="asset-preview"><img src="${cell.preview_url}" alt="第 ${cell.row + 1} 行 ${cell.col + 1} 列素材预览"></div>
+          <div class="asset-cell-head"><span>第 ${cell.row + 1} 行 ${cell.col + 1} 列 · ${cell.width}×${cell.height}</span><label class="skip-label"><input class="asset-skip" type="checkbox"> 跳过</label></div>
+          <div class="asset-stage-form">
+            <input class="asset-name" type="text" placeholder="名称（必填）">
+            <input class="asset-tags-input" type="text" placeholder="标签，逗号分隔">
+            <textarea class="asset-notes" placeholder="备注（选填）"></textarea>
+          </div>
+        </article>`).join('');
+      document.querySelectorAll('.asset-skip').forEach(checkbox => checkbox.addEventListener('change', () => {
+        const card = checkbox.closest('.asset-stage-card');
+        card.querySelectorAll('input[type="text"], textarea').forEach(field => field.disabled = checkbox.checked);
+        card.classList.toggle('skipped', checkbox.checked);
+      }));
+      $('asset-register-button').hidden = false;
+      $('asset-register-button').disabled = false;
+    }
+
+    $('asset-register-button').addEventListener('click', async () => {
+      if (!assetStage) return;
+      const items = [...document.querySelectorAll('.asset-stage-card')].map(card => ({
+        row: Number(card.dataset.row),
+        col: Number(card.dataset.col),
+        skip: card.querySelector('.asset-skip').checked,
+        name: card.querySelector('.asset-name').value,
+        tags: card.querySelector('.asset-tags-input').value,
+        notes: card.querySelector('.asset-notes').value
+      }));
+      const missing = items.some(item => !item.skip && !item.name.trim());
+      if (missing) return showResult('asset-ingest-result', '所有未跳过的素材都必须填写名称。', true);
+      const button = $('asset-register-button');
+      button.disabled = true;
+      button.textContent = '正在登记…';
+      try {
+        const result = await api('/api/assets/register', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({token: assetStage.token, items})
+        });
+        showResult('asset-ingest-result', `素材第 ${result.page} 页：登记 ${result.registered_count} 个，跳过 ${result.skipped_count} 个。<br>原页已移至 inbox/processed/${escapeHtml(result.processed_file)}`);
+        assetStage = null;
+        assetUpload = null;
+        $('asset-file-input').value = '';
+        $('asset-file-label').textContent = '拖入一张素材页 PNG';
+        $('asset-stage-grid').innerHTML = '';
+        $('asset-duplicate-warning').innerHTML = '';
+        button.hidden = true;
+        $('asset-inspect-button').disabled = true;
+        await refreshStatus();
+      } catch (error) {
+        showResult('asset-ingest-result', escapeHtml(error.message), true);
+        button.disabled = false;
+      } finally {
+        button.textContent = '登记选中的素材';
+      }
+    });
+
+    function renderAssetWall() {
+      const query = $('asset-search').value.trim().toLowerCase();
+      const tags = [...new Set(statusData.assets.flatMap(item => item.tags))].sort((a,b) => a.localeCompare(b, 'zh-CN'));
+      $('asset-tags').innerHTML = tags.map(tag => `<button class="tag-chip ${activeAssetTag === tag ? 'active' : ''}" data-asset-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</button>`).join('');
+      document.querySelectorAll('[data-asset-tag]').forEach(button => button.addEventListener('click', () => {
+        activeAssetTag = activeAssetTag === button.dataset.assetTag ? '' : button.dataset.assetTag;
+        renderAssetWall();
+      }));
+      const filtered = statusData.assets.filter(item => {
+        const haystack = `${item.name} ${item.tags.join(' ')} ${item.notes}`.toLowerCase();
+        return (!query || haystack.includes(query)) && (!activeAssetTag || item.tags.includes(activeAssetTag));
+      });
+      $('asset-wall').innerHTML = filtered.length ? filtered.map(item => {
+        const url = `/assets/${encodeURIComponent(item.file)}?v=${encodeURIComponent(item.updated_at)}`;
+        return `<article class="asset-card" data-asset-id="${item.id}">
+          <div class="glyph-image"><img loading="lazy" src="${url}" alt="${escapeHtml(item.name)}"></div>
+          <div class="asset-card-meta"><strong>${escapeHtml(item.name)}</strong><small>${item.id}${item.tags.length ? ` · ${escapeHtml(item.tags.join(' / '))}` : ''}</small></div>
+        </article>`;
+      }).join('') : '<div class="asset-empty">暂无符合条件的素材。</div>';
+      document.querySelectorAll('[data-asset-id]').forEach(card => card.addEventListener('click', () => openAsset(card.dataset.assetId)));
+    }
+
+    $('asset-search').addEventListener('input', renderAssetWall);
+
+    function openAsset(assetId) {
+      activeAsset = statusData.assets.find(item => item.id === assetId);
+      if (!activeAsset) return;
+      $('asset-modal-image').src = `/assets/${encodeURIComponent(activeAsset.file)}?v=${encodeURIComponent(activeAsset.updated_at)}`;
+      $('asset-modal-image').alt = activeAsset.name;
+      $('asset-modal-name').value = activeAsset.name;
+      $('asset-modal-tags').value = activeAsset.tags.join(', ');
+      $('asset-modal-notes').value = activeAsset.notes;
+      $('asset-dialog').showModal();
+    }
+
+    $('asset-modal-close').addEventListener('click', () => $('asset-dialog').close());
+    $('asset-dialog').addEventListener('click', event => {
+      if (event.target === $('asset-dialog')) $('asset-dialog').close();
+    });
+    $('asset-modal-copy').addEventListener('click', async () => {
+      if (!activeAsset) return;
+      try {
+        await navigator.clipboard.writeText(activeAsset.absolute_path);
+        $('asset-modal-copy').textContent = '已复制';
+        setTimeout(() => $('asset-modal-copy').textContent = '复制文件路径', 1300);
+      } catch (error) {
+        window.prompt('复制素材路径：', activeAsset.absolute_path);
+      }
+    });
+    $('asset-modal-save').addEventListener('click', async () => {
+      if (!activeAsset) return;
+      try {
+        await api(`/api/assets/${encodeURIComponent(activeAsset.id)}`, {
+          method: 'PATCH',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            name: $('asset-modal-name').value,
+            tags: $('asset-modal-tags').value,
+            notes: $('asset-modal-notes').value
+          })
+        });
+        $('asset-dialog').close();
+        await refreshStatus();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+    $('asset-modal-delete').addEventListener('click', async () => {
+      if (!activeAsset || !confirm(`确定删除素材“${activeAsset.name}”吗？文件和登记记录都会被删除。`)) return;
+      try {
+        await api(`/api/assets/${encodeURIComponent(activeAsset.id)}`, {method: 'DELETE'});
+        $('asset-dialog').close();
+        await refreshStatus();
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+
+    $('fontset-select').addEventListener('change', async event => {
+      uploads.forEach(item => URL.revokeObjectURL(item.url));
+      uploads = [];
+      activeSetId = event.target.value;
+      ['add-result', 'ingest-result', 'build-result', 'rewrite-result']
+        .forEach(id => { $(id).classList.remove('show', 'error'); $(id).innerHTML = ''; });
+      await refreshStatus();
+    });
+
+    $('fontset-new-button').addEventListener('click', () => {
+      $('fontset-result').classList.remove('show', 'error');
+      $('fontset-dialog').showModal();
+      $('fontset-id').focus();
+    });
+    $('fontset-cancel').addEventListener('click', () => $('fontset-dialog').close());
+    $('fontset-dialog').addEventListener('click', event => {
+      if (event.target === $('fontset-dialog')) $('fontset-dialog').close();
+    });
+    $('fontset-create').addEventListener('click', async () => {
+      const button = $('fontset-create');
+      button.disabled = true;
+      try {
+        const result = await api('/api/fontsets', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            set_id: $('fontset-id').value,
+            display_name: $('fontset-display-name').value,
+            family_name: $('fontset-family-name').value,
+            grid_style: $('fontset-grid-style').value
+          })
+        });
+        activeSetId = result.fontset.set_id;
+        $('fontset-dialog').close();
+        $('fontset-id').value = '';
+        $('fontset-display-name').value = '';
+        $('fontset-family-name').value = '';
+        $('fontset-grid-style').value = 'mi';
+        await refreshStatus();
+      } catch (error) {
+        showResult('fontset-result', escapeHtml(error.message), true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    refreshStatus().catch(error => showResult('build-result', `状态加载失败：${escapeHtml(error.message)}`, true));
+  </script>
+</body>
+</html>

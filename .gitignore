@@ -1,0 +1,69 @@
+# Python caches, environments and build outputs
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.venv/
+venv/
+env/
+build/
+dist/
+*.egg-info/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Editors, operating systems and local agent state
+.idea/
+.vscode/
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini
+.agents/
+.codex/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+~$*
+
+# Personal inputs and generated handwriting data
+#
+# These directories can contain handwriting samples, source text, derived
+# glyphs, generated templates and fonts. The application recreates them when
+# needed, so they should stay local by default.
+/assets/
+/font/
+/glyphs/
+/inbox/
+/sources/
+/templates/
+/tools/
+
+/assets.json
+/assets.csv
+/fontsets.json
+/manifest*.json
+/manifest*.csv
+
+# Loose root-level text files are commonly source material. Keep project/legal
+# text files trackable explicitly.
+/*.txt
+!/requirements.txt
+!/LICENSE.txt
+!/NOTICE.txt
